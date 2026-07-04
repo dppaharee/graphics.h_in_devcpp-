@@ -1,11 +1,9 @@
-//issue in fgets  
 #include<stdio.h>
-#include<unistd.h>
 #include<stdlib.h>
 #include<time.h>
 #include<conio.h>
 #include<string.h>
-//#include<graphics.h>
+#include"drawing.h"
 struct Balance
 {
 	long int bal[2];//0 stores deposit, 1 stores withdraw
@@ -21,7 +19,7 @@ struct Accounts
 	char pin[5];//4 unique numbers
 	long int balance;//only takes data to billion
 	char accType[50];
-	struct Balance transaction[10];
+	struct Balance transaction[3];
 	int DataPoint; //stores pointer to overwrite data
 	int Active;//1 means account is active, 0 means account is closed or frozen
 } AccData;
@@ -38,12 +36,34 @@ void Authentication()
 	}
 	int retry=0,i,found;
 	char accnum[17],pinnum[5];
+	int charCount,tooLong;
+	char inputChar;
 Auth:
 	printf("\nEnter your Account number: ");
 	fflush(stdin);
-	fgets(accnum,17,stdin);
-	accnum[strcspn(accnum, "\n")] = '\0';
-	if(strlen(accnum) != 16)
+	charCount=0;
+	tooLong=0;
+	while((inputChar=getchar())!='\n' && inputChar!=EOF)
+	{
+		if(charCount<16)
+		{
+			accnum[charCount]=inputChar;
+			charCount++;
+		}
+		else
+		{
+			tooLong=1;
+		}
+	}
+	if(charCount<16)
+	{
+		accnum[charCount]='\0';
+	}
+	else
+	{
+		accnum[16]='\0';
+	}
+	if(tooLong || charCount!=16)
 	{
 		printf("\nAccount number must be exactly 16 digits.\n");
 		goto Auth;
@@ -57,11 +77,31 @@ Auth:
 		}
 	}
 PINAuth:
-	printf("\nEnter your PIN number: ");
+	printf("\nEnter your PIN number:\n");
 	fflush(stdin);
-	fgets(pinnum,5,stdin);
-	pinnum[strcspn(pinnum, "\n")] = '\0';
-	if(strlen(pinnum) != 4)
+	charCount=0;
+	tooLong=0;
+	while((inputChar=getchar())!='\n' && inputChar!=EOF)
+	{
+		if(charCount<4)
+		{
+			pinnum[charCount]=inputChar;
+			charCount++;
+		}
+		else
+		{
+			tooLong=1;
+		}
+	}
+	if(charCount<4)
+	{
+		pinnum[charCount]='\0';
+	}
+	else
+	{
+		pinnum[4]='\0';
+	}
+	if(tooLong || charCount!=4)
 	{
 		printf("\nPIN must be exactly 4 digits.\n");
 		goto PINAuth;
@@ -70,11 +110,10 @@ PINAuth:
 	{
 		if(!(pinnum[i] >= '0' && pinnum[i] <= '9'))
 		{
-			printf("\nPIN must contain only digits (0-9).\n");
-			goto PINAuth;
+			printf("\nAccount number must contain only digits (0-9).\n");
+			goto Auth;
 		}
 	}
-
 	found=0;
 	fseek(ReadPtr,0, SEEK_SET);
 	while (fread(&AccData,sizeof(struct Accounts),1,ReadPtr)==1)
@@ -125,6 +164,7 @@ void Amend(long int Inflow,long int Outflow)
 	if (AmendPtr==NULL)
 	{
 		printf("\nFile not opened.");
+		exit(0);
 	}
 	while (fread(&Temp,sizeof(struct Accounts),1,AmendPtr)==1)
 	{
@@ -135,7 +175,7 @@ void Amend(long int Inflow,long int Outflow)
 			strcpy(AccData.transaction[AccData.DataPoint].date,__DATE__);
 			strcpy(AccData.transaction[AccData.DataPoint].time,__TIME__);
 			AccData.DataPoint++;
-			if (AccData.DataPoint==10)
+			if (AccData.DataPoint==3)
 			{
 				AccData.DataPoint=0;
 			}
@@ -217,7 +257,7 @@ void BalanceInquiry()
 	printf("\n                    BALANCE INQUIRY");
 	printf("\n  _____________________________________________________________");
 	printf("\n\n       %-12s  %-13s %-15s %-15s\n","Date","Time","Credit","Debit");
-	for (i=0; i<10; i++)
+	for (i=0; i<3; i++)
 	{
 		if (AccData.transaction[i].bal[1]==0 && AccData.transaction[i].bal[0]==0)
 		{
@@ -242,16 +282,22 @@ void BalanceInquiry()
 void NewID()
 {
 	system("cls");
-	system("color 76");
 	char ch;
 	memset(&AccData, 0, sizeof(AccData));
 	struct Accounts AccChk;
 	long long int min=1111111111111111,max=9999999999999999,accnum;
 	int i,j,flag;
 	char choice;
+	int charCount,tooLong;
+	char inputChar;
 	FILE *NewIDPtr=fopen("data/AccountRecords.bin","ab");
-	FILE *AccNo=fopen("data/AccountRecords.bin","rb");
 	if (NewIDPtr==NULL)
+	{
+		printf("file not opened");
+		exit(0);
+	}
+	FILE *AccNo=fopen("data/AccountRecords.bin","rb");
+	if (AccNo==NULL)
 	{
 		printf("file not opened");
 		exit(0);
@@ -299,9 +345,29 @@ AccNoLoop:
 PhNum:
 	printf("\nEnter your phone number:");
 	fflush(stdin);
-	fgets(AccData.phNum, sizeof(AccData.phNum), stdin);
-	AccData.phNum[strcspn(AccData.phNum, "\n")] = '\0';
-	if(strlen(AccData.phNum) != 10)
+	charCount=0;
+	tooLong=0;
+	while((inputChar=getchar())!='\n' && inputChar!=EOF)
+	{
+		if(charCount<10)
+		{
+			AccData.phNum[charCount]=inputChar;
+			charCount++;
+		}
+		else
+		{
+			tooLong=1;
+		}
+	}
+	if(charCount<10)
+	{
+		AccData.phNum[charCount]='\0';
+	}
+	else
+	{
+		AccData.phNum[10]='\0';
+	}
+	if(tooLong || charCount!=10)
 	{
 		printf("\nPhone number must be exactly 10 digits.\n");
 		goto PhNum;
@@ -319,12 +385,41 @@ PhNum:
 		printf("\nInvalid phone number.\n");
 		goto PhNum;
 	}
+	fseek(AccNo,0, SEEK_SET);
+	while(fread(&AccChk,sizeof(struct Accounts),1,AccNo)==1)
+	{
+		if (strcmp(AccData.phNum,AccChk.phNum)==0)
+		{
+			printf("\nThis phone number is already registered to another account.\n");
+			goto PhNum;
+		}
+	}
 PIN:
 	printf("\nEnter a 4-digit PIN: ");
 	fflush(stdin);
-	fgets(AccData.pin, sizeof(AccData.pin), stdin);
-	AccData.pin[strcspn(AccData.pin, "\n")] = '\0';
-	if(strlen(AccData.pin) != 4)
+	charCount=0;
+	tooLong=0;
+	while((inputChar=getchar())!='\n' && inputChar!=EOF)
+	{
+		if(charCount<4)
+		{
+			AccData.pin[charCount]=inputChar;
+			charCount++;
+		}
+		else
+		{
+			tooLong=1;
+		}
+	}
+	if(charCount<4)
+	{
+		AccData.pin[charCount]='\0';
+	}
+	else
+	{
+		AccData.pin[4]='\0';
+	}
+	if(tooLong || charCount!=4)
 	{
 		printf("\nPIN must be exactly 4 digits.\n");
 		goto PIN;
@@ -420,20 +515,43 @@ BalanceChoice:
 
 void AccDetails()
 {
+	system("cls");
 	int detflag,i;
+	int charCount,tooLong;
+	char inputChar;
 	FILE *AccDet=fopen("data/AccountRecords.bin","rb");
 	struct Accounts accdet;
 	if (AccDet==NULL)
 	{
 		printf("\nFile not readable");
-		return;
+		exit(0);
 	}
 PhNumDet:
 	printf("\nEnter your phone number:");
 	fflush(stdin);
-	fgets(accdet.phNum, sizeof(accdet.phNum), stdin);
-	accdet.phNum[strcspn(accdet.phNum, "\n")] = '\0';
-	if(strlen(accdet.phNum) != 10)
+	charCount=0;
+	tooLong=0;
+	while((inputChar=getchar())!='\n' && inputChar!=EOF)
+	{
+		if(charCount<10)
+		{
+			accdet.phNum[charCount]=inputChar;
+			charCount++;
+		}
+		else
+		{
+			tooLong=1;
+		}
+	}
+	if(charCount<10)
+	{
+		accdet.phNum[charCount]='\0';
+	}
+	else
+	{
+		accdet.phNum[10]='\0';
+	}
+	if(tooLong || charCount!=10)
 	{
 		printf("\nPhone number must be exactly 10 digits.\n");
 		goto PhNumDet;
@@ -451,7 +569,6 @@ PhNumDet:
 		printf("\nInvalid phone number.\n");
 		goto PhNumDet;
 	}
-
 	detflag=0;
 	fseek(AccDet,0, SEEK_SET);
 	while(fread(&AccData,sizeof(struct Accounts),1,AccDet)==1)
@@ -474,23 +591,199 @@ PhNumDet:
 	fclose(AccDet);
 }
 
+void AccSettings()
+{
+	int charCount,tooLong,inputChar,i,j;
+	char choice,pinnum[5];
+	struct Accounts AccNew;
+	FILE *Acc=fopen("data/AccountRecords.bin","rb+");
+	if (Acc==NULL)
+	{
+		printf("Couldn't open file");
+		exit(0);
+	}
+	Authentication();
+SettingsMenu:
+	printf("\nName: -%15s \nPhoneNo: -%15s \nAccount Type: %s",AccData.name,AccData.phNum,AccData.accType);
+	printf("\na. Change Account PIN \nb. Change Phone Number \nc. PIN recovery \nd. Account Deletion/Freezing \ne. Exit Menu");
+	fflush(stdin);
+	scanf("%c",&choice);
+	strlwr(&choice);
+	fflush(stdin);
+	system("cls");
+	switch(choice)
+	{
+		case 'a'://new pin
+PIN:
+			printf("\nEnter your current PIN:\n");
+			fflush(stdin);
+			charCount=0;
+			tooLong=0;
+			while((inputChar=getchar())!='\n' && inputChar!=EOF)
+			{
+				if(charCount<4)
+				{
+					pinnum[charCount]=inputChar;
+					charCount++;
+				}
+				else
+				{
+					tooLong=1;
+				}
+			}
+			if(charCount<4)
+			{
+				pinnum[charCount]='\0';
+			}
+			else
+			{
+				pinnum[4]='\0';
+			}
+			if(tooLong || charCount!=4)
+			{
+				printf("\nPIN must be exactly 4 digits.\n");
+				goto PIN;
+			}
+			for(i=0; i<4; i++)
+			{
+				if(!(pinnum[i]>= '0' && pinnum[i]<= '9'))
+				{
+					printf("\nPIN must contain only digits (0-9).\n");
+					goto PIN;
+				}
+			}
+			if(!(strcmp(pinnum,AccData.pin)==0))
+			{
+				printf("Incorrect PIN number");
+				goto PIN;
+			}
+NewPIN:
+			printf("\nEnter your new PIN:\n");
+			fflush(stdin);
+			charCount=0;
+			tooLong=0;
+			while((inputChar=getchar())!='\n' && inputChar!=EOF)
+			{
+				if(charCount<4)
+				{
+					pinnum[charCount]=inputChar;
+					charCount++;
+				}
+				else
+				{
+					tooLong=1;
+				}
+			}
+			if(charCount<4)
+			{
+				pinnum[charCount]='\0';
+			}
+			else
+			{
+				pinnum[4]='\0';
+			}
+			if(tooLong || charCount!=4)
+			{
+				printf("\nPIN must be exactly 4 digits.\n");
+				goto PIN;
+			}
+			for(i=0; i<4; i++)
+			{
+				if(!(pinnum[i]>= '0' && pinnum[i]<= '9'))
+				{
+					printf("\nPIN must contain only digits (0-9).\n");
+					goto PIN;
+				}
+			}
+			for(i=0; i<4; i++)
+			{
+				for(j=i+1; j<4; j++)
+				{
+					if(pinnum[i]==pinnum[j])
+					{
+						printf("\nAll PIN digits must be unique.\n");
+						goto PIN;
+					}
+				}
+			}
+			if(!(strcmp(pinnum,AccData.pin)==0))
+			{
+				fseek(Acc,0, SEEK_SET);
+				while(fread(&AccNew,sizeof(struct Accounts),1,Acc)==1)
+				{
+					if (AccData.pin==AccNew.pin)
+					{
+						for(i=0;i<4;i++)
+						{
+							AccNew.pin[i]=pinnum[i];
+						}
+						fseek(Acc,-(long)sizeof(struct Accounts), SEEK_CUR);//changing negative unsigned number to signed number using long
+						fwrite(&AccData,sizeof(struct Accounts),1,Acc);
+						break;
+					}
+				}
+				printf("\nYour PIN has been changed");
+			}
+			else
+			{
+				printf("\nThe PIN number is aleady in use plase try a new PIN number.");
+				goto NewPIN;
+			}
+			goto SettingsMenu;
+			break;
+		case 'b'://change phone number
+			Authentication();
+			fseek(Acc,0, SEEK_SET);
+			while(fread(&Acc,sizeof(struct Accounts),1,Acc)==1)
+			{
+				if (AccData.pin==AccNew.pin)
+				{
+					for(i=0;i<4;i++)
+					{
+						AccNew.pin[i]=pinnum[i];
+					}
+					fseek(Acc,-(long)sizeof(struct Accounts), SEEK_CUR);//changing negative unsigned number to signed number using long
+					fwrite(&AccData,sizeof(struct Accounts),1,Acc);
+					break;
+				}
+			}
+			goto SettingsMenu;
+			break;
+		case 'c'://pin recovery
+
+			goto SettingsMenu;
+			break;
+		case 'd'://account freezing
+
+			goto SettingsMenu;
+			break;
+		case 'e'://going to start screen
+			fclose(Acc);
+			return;
+			break;
+		default:
+			printf("\nPlease input a viable choice.");
+			goto SettingsMenu;
+			printf("\nwork in progress");
+			getch;
+	}
+}
 int main(void)
 {
-	
-	system("color 75");
 	char choice='z';
-	srand(time(NULL)^getpid());
+	srand(time(NULL));
 	fflush(stdin);
-	printf("Welcome To KIST Sem 1 Banking and ATM System");
+	initialize();
 Startup:
-	printf("\n----------------------------------------------------------------------------------------------------------------------------------------------");
-	printf("\na. Withdraw Cash");
-	printf("\nb. Deposit Cash");
-	printf("\nc. Balance Inquiry");
-	printf("\nd. New ID");
-	printf("\ne. Account Details");
-	printf("\nf. Exit");
-	printf("\n----------------------------------------------------------------------------------------------------------------------------------------------");
+	printf("\n-----------Welcome To KIST Sem 1 Banking and ATM System---------\n");
+	printf("\n a. Withdraw Cash");
+	printf("\n b. Deposit Cash");
+	printf("\n c. Balance Inquiry");
+	printf("\n d. New ID");
+	printf("\n e. Account Details");
+	printf("\n f. Account Settings");
+	printf("\n g. Exit");
+	printf("\n----------------------------------------------------------------");
 	printf("\nProceed to select an option\n");
 	fflush(stdin);
 	scanf("%c",&choice);
@@ -522,7 +815,12 @@ Startup:
 			system("cls");
 			goto Startup;
 			break;
-		case 'f'://exit case
+		case 'f':
+			AccSettings();
+			system("cls");
+			goto Startup;
+			break;
+		case 'g'://exit case
 			exit(0);
 			break;
 		default:
@@ -533,28 +831,3 @@ Startup:
 			break;
 	}
 }
-/*
-#include<graphics.h>
-#include<conio.h>
-
-int main()
-{
-	initwindow(600, 400, "Graphics Test");
-
-	setcolor(WHITE);
-	rectangle(50, 50, 550, 350);
-
-	setcolor(RED);
-	circle(150, 150, 60);
-
-	setcolor(GREEN);
-	line(300, 100, 500, 300);
-
-	setcolor(YELLOW);
-	settextstyle(BOLD_FONT, HORIZ_DIR, 2);
-	outtextxy(200, 300, "It works!");
-
-	getch();
-	closegraph();
-	return 0;
-}*/
